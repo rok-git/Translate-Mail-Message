@@ -62,6 +62,47 @@ Local models can take a while to finish a response even when tokens are streamin
 
 Some local reasoning models may keep generating reasoning instead of the required JSON reply. The tool skips CSS/style content, sends text in smaller batches, asks compatible APIs for structured JSON when supported, and limits each completion with `--max-tokens` to reduce that risk. If LM Studio still returns only `reasoning_content`, the tool tries to recover a complete numbered translation list from it; if recovery fails, try a non-reasoning/instruct model or lower `--max-tokens`.
 
+### Choosing an LM Studio model
+
+For this tool, a model that reliably follows a JSON-only instruction is more important than a model that reasons deeply. Prefer non-reasoning chat/instruct models. In local testing, `gemma-3-12b` behaved much better than `google/gemma-4-12b-qat`, which spent most of its output budget in `reasoning_content` and sometimes returned an empty final `content`.
+
+Smaller models can sometimes work better than larger models for this task. The tool needs strict JSON output and literal segment-by-segment translation more than deep reasoning. In local testing, `gemma-3-4b` translated some Korean table text that `gemma-3-12b` left untranslated, though results may vary by message and model settings.
+
+Good signs in a model name:
+
+- `instruct`
+- `it`
+- `chat`
+
+Be careful with models that emphasize:
+
+- `reasoning`
+- `thinking`
+- `R1`
+- `QwQ`
+- QAT models that emit reasoning content
+
+Suggested starting point:
+
+```sh
+swift run translate-mail-message \
+  --from-mail \
+  --oss \
+  --model "gemma-3-4b" \
+  --max-tokens 2048 \
+  --timeout 1800 \
+  --target ja \
+  --open
+```
+
+If translations are incomplete, first check whether the source text is being extracted:
+
+```sh
+swift run translate-mail-message --from-mail --dump-segments /tmp/mail-segments.json
+```
+
+If the text is present in the dump but not translated, try a different instruct model or increase `--max-tokens`. If the text is missing from the dump, the HTML extraction rules need adjustment.
+
 ## Use with Mail.app
 
 Select one message in Mail.app, then run:

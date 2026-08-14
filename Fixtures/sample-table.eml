@@ -1,0 +1,20 @@
+From: Alice <alice@example.com>
+Subject: Table Test
+Date: Fri, 14 Aug 2026 19:20:00 +0900
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html>
+<head>
+<style>
+table { border-collapse: collapse; }
+td { padding: 4px; }
+</style>
+</head>
+<body>
+<table>
+  <tr><th>Item</th><th>Status</th></tr>
+  <tr><td>Survey request</td><td>Please share your thoughts.</td></tr>
+</table>
+</body>
+</html>

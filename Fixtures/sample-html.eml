@@ -1,0 +1,25 @@
+From: Alice <alice@example.com>
+Subject: =?UTF-8?B?VGVzdCBNZXNzYWdl?=
+Date: Fri, 14 Aug 2026 12:00:00 +0900
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="boundary-1"
+
+--boundary-1
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Hello Bob,
+
+Please review the attached invoice.
+
+--boundary-1
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<html><body>
+<h1>Hello Bob</h1>
+<p>Please review the <a href=3D"https://example.com/invoice">attached invoice</a>.</p>
+<table><tr><td>Total</td><td>$120</td></tr></table>
+</body></html>
+
+--boundary-1--

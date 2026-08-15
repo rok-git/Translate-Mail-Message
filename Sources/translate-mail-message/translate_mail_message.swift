@@ -11,6 +11,9 @@ struct TranslateMailMessage {
 
         do {
             let options = try Options.parse(CommandLine.arguments)
+            if options.shouldCheckAPIAvailability {
+                try await APIPreflight.check(options: options)
+            }
             let source = try MailSourceLoader.load(options: options)
             let message = MIMEMessage.parse(source)
             if let dumpSegmentsPath = options.dumpSegmentsPath {
@@ -22,6 +25,9 @@ struct TranslateMailMessage {
         } catch let error as UsageError {
             fputs("\(error.message)\n\n\(Options.usage)\n", stderr)
             Foundation.exit(2)
+        } catch let error as RuntimeError {
+            fputs("error: \(error.message)\n", stderr)
+            Foundation.exit(1)
         } catch {
             fputs("error: \(error.localizedDescription)\n", stderr)
             Foundation.exit(1)
@@ -44,6 +50,10 @@ struct Options {
     var mailTimeoutSeconds: TimeInterval = 30
     var maxTokens = 4096
     var dumpSegmentsPath: String?
+
+    var shouldCheckAPIAvailability: Bool {
+        !dryRun && dumpSegmentsPath == nil
+    }
 
     static let usage = """
     Usage:
@@ -155,6 +165,107 @@ struct UsageError: LocalizedError {
     init(_ message: String) {
         self.message = message
     }
+}
+
+struct RuntimeError: LocalizedError {
+    let message: String
+    var errorDescription: String? { message }
+
+    init(_ message: String) {
+        self.message = message
+    }
+}
+
+enum APIPreflight {
+    static func check(options: Options) async throws {
+        if options.oss {
+            try await checkCompatibleAPI(baseURL: options.ossBaseURL)
+        } else {
+            try await checkOpenAIAPI()
+        }
+    }
+
+    private static func checkCompatibleAPI(baseURL: String) async throws {
+        do {
+            let modelCount = try await models(url: modelsEndpoint(baseURL: baseURL), apiKey: ProcessInfo.processInfo.environment["LM_STUDIO_API_KEY"])
+            if modelCount == 0 {
+                throw RuntimeError("""
+                LM Studio compatible API is reachable, but no models were reported.
+
+                Open LM Studio, load a chat model, and try again.
+                """)
+            }
+        } catch let error as RuntimeError {
+            throw error
+        } catch {
+            let message = """
+            LM Studio compatible API is not available.
+
+            Start LM Studio, enable the local server, and make sure this URL is reachable:
+            \(modelsEndpoint(baseURL: baseURL).absoluteString)
+
+            Details: \(error.localizedDescription)
+            """
+            throw RuntimeError(message)
+        }
+    }
+
+    private static func checkOpenAIAPI() async throws {
+        guard let apiKey = ProcessInfo.processInfo.environment["OPENAI_API_KEY"], !apiKey.isEmpty else {
+            let message = """
+            OpenAI API is not available.
+
+            Set OPENAI_API_KEY before running translate-mail-message, or use --oss with a local compatible API.
+            """
+            throw RuntimeError(message)
+        }
+
+        do {
+            _ = try await models(url: URL(string: "https://api.openai.com/v1/models")!, apiKey: apiKey)
+        } catch let error as RuntimeError {
+            throw error
+        } catch {
+            let message = """
+            OpenAI API is not available.
+
+            Check your network connection and OPENAI_API_KEY, or use --oss with a local compatible API.
+
+            Details: \(error.localizedDescription)
+            """
+            throw RuntimeError(message)
+        }
+    }
+
+    private static func models(url: URL, apiKey: String?) async throws -> Int {
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 3
+        if let apiKey, !apiKey.isEmpty {
+            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        }
+
+        let (data, response) = try await HTTPClient.data(for: request, timeoutSeconds: 3)
+        guard let http = response as? HTTPURLResponse else {
+            throw RuntimeError("API check did not return an HTTP response.")
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            let body = String(data: data, encoding: .utf8) ?? ""
+            throw RuntimeError("API check failed with HTTP \(http.statusCode): \(body)")
+        }
+
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let models = object["data"] as? [Any] else {
+            throw RuntimeError("API responded, but /models did not return the expected JSON shape.")
+        }
+
+        return models.count
+    }
+
+    private static func modelsEndpoint(baseURL: String) -> URL {
+        let trimmed = baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return URL(string: "\(trimmed)/models")!
+    }
+
 }
 
 enum MailSourceLoader {

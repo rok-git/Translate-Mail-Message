@@ -23,6 +23,8 @@ export OPENAI_API_KEY="..."
 swift run translate-mail-message --input sample.eml --target ja --open
 ```
 
+Before reading from Mail.app or translating, the tool checks that the selected API is reachable. For OpenAI, it verifies that `OPENAI_API_KEY` is set and that `https://api.openai.com/v1/models` responds. If the check fails, the command exits with a non-zero status and prints a clear error; Automator/Quick Action will show that error in its standard failure dialog.
+
 ## Use LM Studio or another local compatible API
 
 Start the LM Studio local server, load a chat model, then run:
@@ -36,6 +38,8 @@ By default `--oss` calls:
 ```text
 http://localhost:1234/v1/chat/completions
 ```
+
+Before reading from Mail.app or translating, `--oss` checks that the compatible API responds at `/models`. If LM Studio or another compatible server is not running, the command exits with a non-zero status and prints a clear error; Automator/Quick Action will show that error in its standard failure dialog.
 
 You can override the model or base URL:
 

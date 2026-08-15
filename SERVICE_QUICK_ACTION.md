@@ -17,7 +17,7 @@ mkdir -p "$HOME/bin"
 cp .build/release/translate-mail-message "$HOME/bin/translate-mail-message"
 ```
 
-Shells launched by Automator / Quick Action may not have the same `PATH` as your normal Terminal. In the Quick Action, prefer an absolute path such as `/Users/rok/bin/translate-mail-message` instead of just `translate-mail-message`.
+Shells launched by Automator / Quick Action may not have the same `PATH` as your normal Terminal. In the Quick Action, prefer an explicit path such as `"$HOME/bin/translate-mail-message"` instead of just `translate-mail-message`.
 
 ## 2. Create the Quick Action in Automator
 
@@ -39,7 +39,7 @@ After saving, the Quick Action should appear in Mail.app under `Mail` > `Service
 Start LM Studio's local server, load a model, then run:
 
 ```sh
-/Users/rok/bin/translate-mail-message \
+"$HOME/bin/translate-mail-message" \
   --from-mail \
   --oss \
   --model "gemma-3-4b" \
@@ -53,7 +53,7 @@ Start LM Studio's local server, load a model, then run:
 If your LM Studio server URL is different:
 
 ```sh
-/Users/rok/bin/translate-mail-message \
+"$HOME/bin/translate-mail-message" \
   --from-mail \
   --oss \
   --oss-base-url "http://localhost:1234/v1" \
@@ -74,7 +74,7 @@ Shells launched by Automator may not inherit environment variables from your Ter
 ```sh
 export OPENAI_API_KEY="sk-..."
 
-/Users/rok/bin/translate-mail-message \
+"$HOME/bin/translate-mail-message" \
   --from-mail \
   --model "gpt-5" \
   --max-tokens 4096 \
@@ -125,7 +125,7 @@ Make sure the Quick Action is configured with `in: Mail`. If it still does not a
 Use an absolute path in the Quick Action:
 
 ```sh
-/Users/rok/bin/translate-mail-message --help
+"$HOME/bin/translate-mail-message" --help
 ```
 
 ### LM Studio is reported as unavailable
@@ -151,7 +151,7 @@ If reading takes too long, increase `--mail-timeout`.
 First check whether the source text is being extracted:
 
 ```sh
-/Users/rok/bin/translate-mail-message --from-mail --dump-segments /tmp/mail-segments.json
+"$HOME/bin/translate-mail-message" --from-mail --dump-segments /tmp/mail-segments.json
 ```
 
 If the text is present in `/tmp/mail-segments.json` but is not translated, try another model or increase `--max-tokens`. If the text is missing, the HTML extraction rules need adjustment.

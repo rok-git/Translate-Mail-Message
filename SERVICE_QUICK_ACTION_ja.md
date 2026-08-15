@@ -17,7 +17,7 @@ mkdir -p "$HOME/bin"
 cp .build/release/translate-mail-message "$HOME/bin/translate-mail-message"
 ```
 
-Automator / Quick Action から起動したシェルは、通常の Terminal と `PATH` が違うことがあります。Quick Action では `translate-mail-message` だけで呼ばず、`/Users/rok/bin/translate-mail-message` のような絶対パスで呼ぶのが安全です。
+Automator / Quick Action から起動したシェルは、通常の Terminal と `PATH` が違うことがあります。Quick Action では `translate-mail-message` だけで呼ばず、`"$HOME/bin/translate-mail-message"` のように明示的なパスで呼ぶのが安全です。
 
 ## 2. Automator で Quick Action を作る
 
@@ -39,7 +39,7 @@ Automator / Quick Action から起動したシェルは、通常の Terminal と
 LM Studio の local server を起動し、モデルを読み込んでから実行します。
 
 ```sh
-/Users/rok/bin/translate-mail-message \
+"$HOME/bin/translate-mail-message" \
   --from-mail \
   --oss \
   --model "gemma-3-4b" \
@@ -53,7 +53,7 @@ LM Studio の local server を起動し、モデルを読み込んでから実�
 LM Studio の server URL を変更している場合:
 
 ```sh
-/Users/rok/bin/translate-mail-message \
+"$HOME/bin/translate-mail-message" \
   --from-mail \
   --oss \
   --oss-base-url "http://localhost:1234/v1" \
@@ -74,7 +74,7 @@ Automator から起動されるシェルは、Terminal の環境変数を引き�
 ```sh
 export OPENAI_API_KEY="sk-..."
 
-/Users/rok/bin/translate-mail-message \
+"$HOME/bin/translate-mail-message" \
   --from-mail \
   --model "gpt-5" \
   --max-tokens 4096 \
@@ -125,7 +125,7 @@ Automator の Quick Action 設定で、`検索対象` が `Mail` になってい
 Quick Action 内では絶対パスを使ってください。
 
 ```sh
-/Users/rok/bin/translate-mail-message --help
+"$HOME/bin/translate-mail-message" --help
 ```
 
 ### LM Studio が無効というエラーが出る
@@ -151,7 +151,7 @@ Mail.app でメッセージが 1 件選択されていることを確認して�
 まず、抽出対象に入っているかを確認します。
 
 ```sh
-/Users/rok/bin/translate-mail-message --from-mail --dump-segments /tmp/mail-segments.json
+"$HOME/bin/translate-mail-message" --from-mail --dump-segments /tmp/mail-segments.json
 ```
 
 `/tmp/mail-segments.json` にテキストがあるのに翻訳されない場合は、モデルを変えるか `--max-tokens` を増やします。テキストがない場合は、HTML 抽出ルールの調整が必要です。

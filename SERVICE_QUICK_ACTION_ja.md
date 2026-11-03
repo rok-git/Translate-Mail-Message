@@ -155,3 +155,11 @@ Mail.app でメッセージが 1 件選択されていることを確認して�
 ```
 
 `/tmp/mail-segments.json` にテキストがあるのに翻訳されない場合は、モデルを変えるか `--max-tokens` を増やします。テキストがない場合は、HTML 抽出ルールの調整が必要です。
+
+## Apple Foundation Models
+
+release binary を再ビルドして上記の配置先へコピーし、Quick Action のコマンドを次に変更します。利用できない場合は理由がエラー表示されます。API キーは不要です。
+
+```sh
+"$HOME/bin/translate-mail-message" --from-mail --foundation-models --target ja --mail-timeout 120 --open
+```

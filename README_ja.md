@@ -25,6 +25,26 @@ swift run translate-mail-message --input sample.eml --target ja --open
 
 Mail.app からメッセージを読む前、または翻訳を始める前に、選択された API に接続できるかを確認します。OpenAI を使う場合は、`OPENAI_API_KEY` が設定されていることと、`https://api.openai.com/v1/models` が応答することを確認します。確認に失敗した場合、コマンドは非ゼロステータスで終了し、明確なエラーを出力します。Automator / Quick Action から起動した場合は、その標準の失敗ダイアログにエラーが表示されます。
 
+## Apple Foundation Models を使う
+
+macOS 26 以降の Apple Intelligence 対応 Mac で、端末内のモデルを使えます。API キーや LM Studio は不要です。ビルドには FoundationModels を含む macOS 26 以降の SDK が必要です。
+
+```sh
+swift run translate-mail-message --from-mail --foundation-models --target ja --open
+# 保存済みメールの場合
+swift run translate-mail-message --input sample.eml --foundation-models --target ja --open
+```
+
+Mail.app の読み取り前に利用可否を確認します。非対応端末・地域、Apple Intelligence の無効化、モデルのダウンロード未完了などの場合は、理由と対処方法を表示して終了コード 1 で終了します。古い OS や FoundationModels を含めずにビルドしたバイナリでも、従来の翻訳方式は利用できます。
+
+外部 API へ自動的には切り替えません。別の方式を使うには `--foundation-models` を `--oss` に置き換えるか、このオプションを外して OpenAI を選びます。`--oss`、`--model` との併用はエラーです。`OPENAI_MODEL` はこの方式に影響しません。
+
+長文や大きい HTML テキストノードは最大 600 文字に分割し、各部分を新しいセッションで翻訳します。`--max-tokens` は各部分の出力上限として使用し、最大 2048 に制限します。`--timeout` は HTTP 専用で、この方式には適用されません。分割箇所では文脈が途切れることがあります。対応外言語、モデルの拒否、コンテキスト上限などの生成エラーは説明付きで終了し、不完全な翻訳結果を保存しません。`--dry-run` と `--dump-segments` はモデルを呼び出しません。
+
+メール本文は JSON で引用した翻訳対象として渡します。通常の応答として返る代表的な英語・日本語の拒否文も検出し、訳文として保存せずエラーにします。ただし検出は文言に基づくため、すべての言語や表現を判定できるわけではありません。原文自体が拒否文の場合は、その翻訳を許可します。
+
+利用条件は [Apple の SystemLanguageModel ドキュメント](https://developer.apple.com/documentation/foundationmodels/systemlanguagemodel) を参照してください。
+
 ## LM Studio またはローカル互換 API を使う
 
 LM Studio の local server を起動し、チャットモデルを読み込んでから実行します。

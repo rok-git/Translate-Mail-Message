@@ -14,5 +14,6 @@ let package = Package(
         .executableTarget(
             name: "translate-mail-message"
         ),
+        .testTarget(name: "TranslateMailMessageTests", dependencies: ["translate-mail-message"]),
     ]
 )

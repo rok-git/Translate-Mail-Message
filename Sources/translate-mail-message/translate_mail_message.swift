@@ -45,6 +45,7 @@ struct Options {
     var fromMail = false
     var dryRun = false
     var oss = false
+    var foundationModels = false
     var ossBaseURL = ProcessInfo.processInfo.environment["LM_STUDIO_BASE_URL"] ?? "http://localhost:1234/v1"
     var timeoutSeconds: TimeInterval = 900
     var mailTimeoutSeconds: TimeInterval = 30
@@ -66,6 +67,8 @@ struct Options {
       --output PATH     Write translated HTML to PATH. Defaults to a temp file.
       --target LANG     Target language name or code. Defaults to ja.
       --model MODEL     OpenAI model. Defaults to OPENAI_MODEL or gpt-5.
+      --foundation-models
+                        Use Apple’s on-device Foundation Models (macOS 26+).
       --oss             Use an OpenAI-compatible local API, such as LM Studio.
       --oss-base-url URL
                         Local compatible API base URL. Defaults to LM_STUDIO_BASE_URL or http://localhost:1234/v1.
@@ -109,6 +112,8 @@ struct Options {
                 guard index < arguments.count else { throw UsageError("missing value for \(arg)") }
                 options.model = arguments[index]
                 options.modelWasProvided = true
+            case "--foundation-models":
+                options.foundationModels = true
             case "--oss":
                 options.oss = true
             case "--oss-base-url":
@@ -154,6 +159,12 @@ struct Options {
             throw UsageError("choose exactly one of --from-mail or --input")
         }
 
+        if options.foundationModels && options.oss {
+            throw UsageError("--foundation-models and --oss cannot be used together")
+        }
+        if options.foundationModels && options.modelWasProvided {
+            throw UsageError("--model cannot be used with --foundation-models; Apple selects the on-device model")
+        }
         return options
     }
 }
@@ -178,7 +189,9 @@ struct RuntimeError: LocalizedError {
 
 enum APIPreflight {
     static func check(options: Options) async throws {
-        if options.oss {
+        if options.foundationModels {
+            try AppleFoundationTranslator.checkAvailability()
+        } else if options.oss {
             try await checkCompatibleAPI(baseURL: options.ossBaseURL)
         } else {
             try await checkOpenAIAPI()
@@ -394,6 +407,10 @@ struct Renderer {
     private func makeTranslator() -> Translator {
         if options.dryRun {
             return DryRunTranslator()
+        }
+
+        if options.foundationModels {
+            return AppleFoundationTranslator(maxTokens: options.maxTokens)
         }
 
         if options.oss {

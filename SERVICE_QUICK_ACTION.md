@@ -155,3 +155,11 @@ First check whether the source text is being extracted:
 ```
 
 If the text is present in `/tmp/mail-segments.json` but is not translated, try another model or increase `--max-tokens`. If the text is missing, the HTML extraction rules need adjustment.
+
+## Apple Foundation Models
+
+Rebuild and copy the release binary as above, then use this Quick Action command. Unavailability is reported as an error; no API key is needed.
+
+```sh
+"$HOME/bin/translate-mail-message" --from-mail --foundation-models --target ja --mail-timeout 120 --open
+```
